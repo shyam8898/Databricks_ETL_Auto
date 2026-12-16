@@ -1,0 +1,53 @@
+resources:
+  jobs:
+    SDP_pipeline_with_logs:
+      name: SDP_pipeline_with_logs
+      description: Runs the crucible pipeline, captures execution metrics, and sends
+        email notification via Azure Logic App.
+      tasks:
+        - task_key: run_pipeline
+          notebook_task:
+            notebook_path: /Workspace/Users/shyampatel45881@gmail.com/DBX-ETL/SDP_Pipeline/orchestration/run_pipeline
+            base_parameters:
+              full_refresh: "{{job.parameters.full_refresh}}"
+              full_refresh_tables: "{{job.parameters.full_refresh_tables}}"
+            source: WORKSPACE
+          min_retry_interval_millis: 900000
+          disable_auto_optimization: true
+        - task_key: update_pipeline_logs
+          depends_on:
+            - task_key: run_pipeline
+          run_if: ALL_DONE
+          notebook_task:
+            notebook_path: /Workspace/Users/shyampatel45881@gmail.com/DBX-ETL/SDP_Pipeline/orchestration/pipeline_run_log
+            source: WORKSPACE
+          min_retry_interval_millis: 900000
+          disable_auto_optimization: true
+        - task_key: send_email_notification
+          depends_on:
+            - task_key: update_pipeline_logs
+          run_if: ALL_DONE
+          notebook_task:
+            notebook_path: /Workspace/Users/shyampatel45881@gmail.com/DBX-ETL/SDP_Pipeline/orchestration/pipeline_email_notification
+            base_parameters:
+              logic_app_url: "{{job.parameters.logic_app_url}}"
+              email_recipients: "{{job.parameters.email_recipients}}"
+              start_time: "{{job.parameters.start_time}}"
+            source: WORKSPACE
+          min_retry_interval_millis: 900000
+          disable_auto_optimization: true
+      queue:
+        enabled: true
+      parameters:
+        - name: email_recipients
+          default: shyam.patel@inxiteout.ai
+        - name: full_refresh
+          default: "false"
+        - name: logic_app_url
+          default: https://prod-04.centralindia.logic.azure.com:443/workflows/e384a386e78c48e8b8965be8f2c0ff97/triggers/When_an_HTTP_request_is_received/paths/invoke?api-version=2016-10-01&sp=%2Ftriggers%2FWhen_an_HTTP_request_is_received%2Frun&sv=1.0&sig=OxmIWlYb2sh-t5dhjb-hEiCbgrxBnNgGeGAR3m-DP40
+        - name: start_time
+          default: ""
+        - name: full_refresh_tables
+          default: ""
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: /Workspace/Users/shyampatel45881@gmail.com
