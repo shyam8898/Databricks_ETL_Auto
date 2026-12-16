@@ -1,0 +1,31 @@
+table_name: "customer_scd2"
+type: "streaming"
+scd_type: 2
+schema: "silver"
+
+keys:
+  - "customer_id"
+
+sequence_by: "_ingested_at"
+
+audit_columns:
+  - "_rescued_data"
+  - "_metadata"
+
+query: |
+  SELECT
+    customer_id,
+    customer_name,
+    email,
+    phone,
+    city,
+    state,
+    country,
+    CAST(signup_date AS DATE) AS signup_date,
+    customer_segment,
+    status,
+    CAST(lifetime_value_inr AS DOUBLE) AS lifetime_value_inr,
+    _rescued_data,
+    _metadata,
+    _ingested_at
+  FROM STREAM etl_demo.bronze.bronze_customer
